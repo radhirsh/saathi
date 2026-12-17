@@ -1,0 +1,29 @@
+{
+  "_note": "DEMO DATA. Made-up trains and layout for showing how Saathi works. Not live railway information.",
+  "station": "Saathi Junction (demo)",
+  "trains": [
+    {"number": "16231", "name": "Godavari Link Express", "from": "Chennai", "to": "Hyderabad", "departs": "14:35", "platform": 4, "status": "on time", "coach_note": "AC coaches stop near the front, close to the foot bridge"},
+    {"number": "12688", "name": "Kaveri Coast Mail", "from": "Hyderabad", "to": "Madurai", "departs": "15:10", "platform": 2, "status": "late by 25 minutes", "coach_note": "General coaches are at both ends"},
+    {"number": "17402", "name": "Deccan Valley Express", "from": "Chennai", "to": "Bengaluru", "departs": "15:50", "platform": 6, "status": "on time", "coach_note": "Sleeper coaches S1 to S8 stop in the middle"},
+    {"number": "22814", "name": "Ganga Sagar Superfast", "from": "Chennai", "to": "Kolkata", "departs": "16:20", "platform": 1, "status": "on time", "coach_note": "Ladies coach is right behind the engine"},
+    {"number": "11095", "name": "Malabar Hills Express", "from": "Chennai", "to": "Thiruvananthapuram", "departs": "17:05", "platform": 3, "status": "platform changed from 5 to 3", "coach_note": "Pantry car is in the middle"},
+    {"number": "19024", "name": "Narmada Plains Express", "from": "Chennai", "to": "Mumbai", "departs": "18:40", "platform": 5, "status": "on time", "coach_note": "AC coaches stop near the lifts"},
+    {"number": "12925", "name": "Yamuna Capital Superfast", "from": "Chennai", "to": "New Delhi", "departs": "19:15", "platform": 7, "status": "late by 10 minutes", "coach_note": "Coach positions are shown on the screens above platform 7"}
+  ],
+  "facilities": [
+    {"name": "Waiting room", "keywords": ["waiting room", "wait", "sit", "rest"], "where": "Platform 1, next to the main entrance. Separate ladies waiting room beside it."},
+    {"name": "Toilets", "keywords": ["toilet", "washroom", "restroom", "bathroom", "urinal"], "where": "On every platform near the foot bridge stairs. Accessible toilet on platform 1."},
+    {"name": "Drinking water", "keywords": ["water", "drinking", "thirsty"], "where": "Free RO water taps on every platform, middle section."},
+    {"name": "Food court", "keywords": ["food", "eat", "hungry", "canteen", "meal", "tea", "coffee", "snack"], "where": "Platform 1, opposite coach position 6. Tea stalls on all platforms."},
+    {"name": "Ticket counter", "keywords": ["ticket", "booking", "reservation counter", "buy ticket", "tatkal"], "where": "Main hall at the entrance, counters 1 to 8. Unreserved tickets at counters 7 and 8."},
+    {"name": "Enquiry counter", "keywords": ["enquiry", "inquiry", "information", "help desk"], "where": "Main hall, left side of the entrance."},
+    {"name": "Cloak room", "keywords": ["cloak", "luggage", "bag", "baggage", "locker"], "where": "Platform 1, far end near parcel office. Open 24 hours."},
+    {"name": "Lift and ramp", "keywords": ["lift", "elevator", "ramp", "escalator", "stairs"], "where": "Lifts on platforms 1, 4 and 7 near the foot bridge. Ramp at the main entrance."},
+    {"name": "Wheelchair", "keywords": ["wheelchair", "disabled", "cannot walk", "old age", "elderly", "porter"], "where": "Free wheelchair at the enquiry counter. Licensed porters wait at the main entrance."},
+    {"name": "Railway police (RPF)", "keywords": ["police", "rpf", "theft", "stolen", "lost", "missing", "safety", "complaint"], "where": "RPF post on platform 1 near the main entrance. Helpline 139."},
+    {"name": "ATM", "keywords": ["atm", "cash", "money"], "where": "Main hall, right side of the entrance."},
+    {"name": "Medical help", "keywords": ["doctor", "medical", "medicine", "first aid", "sick", "injured", "hospital"], "where": "First aid room on platform 1. For emergencies call 139."},
+    {"name": "Taxi and auto stand", "keywords": ["taxi", "auto", "cab", "bus", "outside", "exit"], "where": "Prepaid auto and taxi stand outside the main exit."}
+  ],
+  "cities": ["Chennai", "Hyderabad", "Madurai", "Bengaluru", "Bangalore", "Kolkata", "Thiruvananthapuram", "Trivandrum", "Mumbai", "Delhi", "New Delhi"]
+}

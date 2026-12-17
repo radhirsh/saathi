@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saathi · multilingual station help desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><span>स</span><span>ச</span><span>స</span></div>
+    <div>
+      <div class="name">Saathi</div>
+      <div class="tag">Every traveller heard in their own language</div>
+    </div>
+  </div>
+  <nav class="modes" role="tablist">
+    <button class="mode on" data-mode="bridge" role="tab">Counter Bridge</button>
+    <button class="mode" data-mode="ask" role="tab">Ask Saathi</button>
+  </nav>
+  <div class="status" id="status"><span class="dot"></span><span id="statusText">checking model…</span></div>
+</header>
+
+<!-- ============ COUNTER BRIDGE: staff and traveller talk, each in their own language ============ -->
+<main id="bridge" class="view on">
+  <section class="side traveller" id="sideTraveller">
+    <div class="side-head">
+      <span class="who">Traveller</span>
+      <div class="langs" data-side="traveller"></div>
+      <button class="flip" id="flipBtn" title="Face-to-face: turn this half to face the traveller across the counter">⇅ Face-to-face</button>
+    </div>
+    <div class="feed" id="feedTraveller"></div>
+    <div class="composer">
+      <button class="mic" data-side="traveller" aria-label="Speak"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12h-2Z"/></svg></button>
+      <input class="say" data-side="traveller" maxlength="600" placeholder="Speak or type…">
+      <button class="send" data-side="traveller">Send</button>
+    </div>
+  </section>
+
+  <div class="rail">
+    <div class="trace" id="trace"><span class="trace-label">Agents</span></div>
+  </div>
+
+  <section class="side staff" id="sideStaff">
+    <div class="side-head">
+      <span class="who">Staff</span>
+      <div class="langs" data-side="staff"></div>
+    </div>
+    <div class="coach" id="coach" hidden>
+      <span class="mood" id="mood"></span><span class="tip" id="tip"></span>
+    </div>
+    <div class="feed" id="feedStaff"></div>
+    <div class="composer">
+      <button class="mic" data-side="staff" aria-label="Speak"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12h-2Z"/></svg></button>
+      <input class="say" data-side="staff" maxlength="600" placeholder="Speak or type…">
+      <button class="send" data-side="staff">Send</button>
+    </div>
+  </section>
+</main>
+
+<!-- ============ ASK SAATHI: a traveller asks the station directly ============ -->
+<main id="ask" class="view">
+  <section class="ask-main">
+    <h1>Ask in your language</h1>
+    <div class="langs big" data-side="ask"></div>
+    <div class="ask-box">
+      <button class="mic huge" data-side="ask" aria-label="Speak"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12h-2Z"/></svg></button>
+      <input class="say" data-side="ask" maxlength="600" placeholder="Where is my train? Where is the waiting room?">
+      <button class="send" data-side="ask">Ask</button>
+    </div>
+    <div class="examples" id="examples"></div>
+    <article class="reply" id="reply" hidden>
+      <div class="reply-head"><span>Saathi</span><button class="replay" id="replayAsk" title="Play again">🔊</button></div>
+      <p class="reply-text" id="replyText"></p>
+      <div class="badge" id="badge"></div>
+    </article>
+  </section>
+
+  <aside class="ask-side">
+    <h2>For station staff</h2>
+    <div class="panel"><div class="panel-h">Understood as</div><p id="askEnglish" class="muted">–</p></div>
+    <div class="panel"><div class="panel-h">Station facts used</div><div id="askFacts" class="facts muted">–</div></div>
+    <div class="panel"><div class="panel-h">Traveller mood</div><div id="askTone" class="muted">–</div></div>
+    <div class="panel"><div class="panel-h">Agent steps</div><ol id="askSteps" class="steps"></ol></div>
+    <p class="note">Demo station data, not live railway information.</p>
+  </aside>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
