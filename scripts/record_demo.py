@@ -1,7 +1,7 @@
 """Record the Saathi demo with Playwright (real run against the local model, no mocks).
 
 Typing and reading play at normal speed; only the stretches where the model is
-thinking are sped up (shown on screen while it happens). Output: docs/demo/saathi-demo.mp4
+thinking are sped up (shown on screen while it happens). Output: docs/demo/saathi-walkthrough.mp4
 
 Usage: python scripts/record_demo.py [--url http://127.0.0.1:8090/] [--wait-speed 8]
 The Saathi server must already be running.
@@ -16,7 +16,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "demo"
-W, H = 1440, 900
+W, H = 1920, 1080
 
 OVERLAY_JS = """
 window.__demo = {
@@ -32,9 +32,21 @@ window.__demo = {
     let c = document.getElementById('demo-cap');
     if (!c) { c = document.createElement('div'); c.id = 'demo-cap'; document.body.appendChild(c); }
     c.textContent = text; c.style.display = text ? 'block' : 'none';
-    Object.assign(c.style, {position:'fixed', left:'655px', top:'10px', pointerEvents:'none', transform:'translateX(-50%)', zIndex: 99998,
-      width:'560px', padding:'6px 14px', borderRadius:'10px', font:'600 14px/1.3 system-ui, sans-serif',
+    const br = document.querySelector('.brand').getBoundingClientRect(), md = document.querySelector('.modes').getBoundingClientRect();
+    c.style.left = ((br.right + md.left) / 2) + 'px'; c.style.width = Math.min(820, md.left - br.right - 40) + 'px';
+    Object.assign(c.style, {position:'fixed', top:'10px', pointerEvents:'none', transform:'translateX(-50%)', zIndex: 99998,
+      padding:'7px 14px', borderRadius:'10px', font:'600 16px/1.3 system-ui, sans-serif',
       color:'#0f172a', background:'#fde68a', textAlign:'center', boxShadow:'0 6px 24px rgba(0,0,0,.35)'});
+  },
+  spot(sel) {
+    document.querySelectorAll('.demo-spot').forEach(e => { e.classList.remove('demo-spot'); });
+    if (!document.getElementById('demo-spot-css')) {
+      const st = document.createElement('style'); st.id = 'demo-spot-css';
+      st.textContent = '.demo-spot{box-shadow:inset 0 0 0 3px #f59e0b,0 0 22px rgba(245,158,11,.6)!important;border-radius:10px;transition:box-shadow .25s}';
+      document.head.appendChild(st);
+    }
+    if (!sel) return;
+    document.querySelectorAll(sel).forEach(el => { if (el.offsetParent) el.classList.add('demo-spot'); });
   },
   card(title, lines) {
     let k = document.getElementById('demo-card');
@@ -73,7 +85,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     tmp = OUT / "_raw"
     shutil.rmtree(tmp, ignore_errors=True)
-    marks = []  # (start, end) seconds of model-wait stretches, video clock
+    marks = []  # (start, end) seconds of model-wait stretches, for the log
 
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge", headless=True)
@@ -96,59 +108,58 @@ def main():
             print(f"[{e:6.0f}s] model wait {e - s:.0f}s", flush=True)
 
         page.goto(a.url, wait_until="networkidle")
-        page.wait_for_selector('.lang.on')
-        demo("""__demo.card('Saathi', [
-          'At a railway station I asked for help in Tamil. The staff member spoke Telugu.',
-          'We tried Hindi. That did not work either, and both of us got frustrated.',
-          'Saathi sits between the counter and the traveller: each side speaks its own language.'])""")
-        intro = clock()
-        page.wait_for_timeout(7000)
-        demo("__demo.card(null)")
-        demo(f"__demo.badge({real!r}, false)")
         page.wait_for_selector('.send[data-side="traveller"]:not([disabled])', timeout=600_000)
+        demo(f"__demo.badge({real!r}, false)")
+        step = lambda text, sel=None: demo(f"__demo.caption({text!r}); __demo.spot({sel!r})")
+        page.wait_for_timeout(300)
 
-        # 1) Tamil traveller -> Telugu staff, with the tone coach
-        demo("__demo.caption('Counter Bridge · the traveller speaks Tamil, the staff member reads Telugu')")
-        page.wait_for_timeout(2500)
+        # Counter Bridge
+        step("Step 1 · Counter Bridge: each person picks their language (traveller Tamil, staff Telugu)", ".langs")
+        page.wait_for_timeout(4500)
+        step("Step 2 · The traveller speaks (mic) or types a question in Tamil", '.composer:has(.say[data-side="traveller"])')
+        page.wait_for_timeout(1500)
         type_text(page, '.say[data-side="traveller"]', TAMIL_Q)
-        page.wait_for_timeout(800)
+        page.wait_for_timeout(1000)
         page.click('.send[data-side="traveller"]')
+        step("Step 3 · Agents at work: the translator, then the tone coach", "#trace")
         wait_model(lambda: page.wait_for_selector('.send[data-side="staff"]:not([disabled])', timeout=900_000))
-        demo("__demo.caption('Staff see it in Telugu, plus a tone tip: the traveller is anxious')")
-        page.wait_for_timeout(6000)
+        step("Step 4 · Staff read it in Telugu, with the original Tamil kept for reference", "#feedStaff .msg")
+        page.wait_for_timeout(5000)
+        step("Step 5 · Tone coach: the traveller sounds anxious, so staff get one short tip in Telugu", "#coach")
+        page.wait_for_timeout(5500)
 
-        # 2) Telugu staff reply -> Tamil traveller
-        demo("__demo.caption('The staff member replies in Telugu')")
+        step("Step 6 · Staff reply in Telugu", '.composer:has(.say[data-side="staff"])')
+        page.wait_for_timeout(1200)
         type_text(page, '.say[data-side="staff"]', TELUGU_A)
-        page.wait_for_timeout(800)
+        page.wait_for_timeout(1000)
         page.click('.send[data-side="staff"]')
+        step("Step 7 · The translator keeps numbers as digits: platform 4, 15 minutes", "#trace")
         wait_model(lambda: page.wait_for_function(
             "document.querySelectorAll('#feedTraveller .msg.theirs:not(.pending)').length>=1", timeout=900_000))
         page.wait_for_selector('.send[data-side="staff"]:not([disabled])', timeout=900_000)
-        demo("__demo.caption('…and the traveller hears it in Tamil. Platform 4, 15 minutes, lift by the stairs.')")
+        step("Step 8 · The traveller gets the reply in Tamil (and hears it, where a voice is installed)", "#feedTraveller .msg.theirs")
         page.wait_for_timeout(6000)
 
-        # 3) Face-to-face
-        demo("__demo.caption('Face-to-face: one screen on the counter, the traveller half turned around')")
-        page.click('#flipBtn'); page.wait_for_timeout(4000); page.click('#flipBtn')
-        page.wait_for_timeout(1000)
+        step("Step 9 · Face-to-face: the traveller half flips, so one screen on the counter serves both people", "#sideTraveller")
+        page.click('#flipBtn'); page.wait_for_timeout(4500); page.click('#flipBtn')
+        page.wait_for_timeout(800)
 
-        # 4) Ask Saathi: Hindi, answered from station data, numbers checked
-        demo("__demo.caption('Ask Saathi · a traveller asks the station directly, in Hindi')")
+        # Ask Saathi
+        step("Step 10 · Ask Saathi: a traveller asks the station directly", ".mode[data-mode=ask]")
+        page.wait_for_timeout(1500)
         page.click('.mode[data-mode="ask"]')
         page.wait_for_selector('.send[data-side="ask"]:not([disabled])', timeout=600_000)
-        page.wait_for_timeout(2500)
+        step("Step 11 · 12 languages; here a Hindi question: “My bag is lost, where are the police?”", "#examples")
+        page.wait_for_timeout(3500)
         page.click('.ex >> nth=2')
+        step("Step 12 · Understand → look up station data → answer → verify every number", "#askSteps")
         wait_model(lambda: page.wait_for_selector('#askSteps li:has-text("Total")', timeout=900_000))
-        demo("__demo.caption('Answer in Hindi from station data. Every number is checked against the facts before it is shown.')")
-        page.wait_for_timeout(8000)
-
-        demo("__demo.caption('')")
-        demo("""__demo.card('Saathi', [
-          '12 Indian languages · translator, tone coach, station tools, verifier',
-          'Runs locally on an open-weight model (Gemma 4 via Ollama). No cloud, no cost.',
-          'Code: github.com/radhirsh/saathi'])""")
-        page.wait_for_timeout(6000)
+        step("Step 13 · Answer in Hindi: RPF post on platform 1, helpline 139, checked against station data", "#reply")
+        page.wait_for_timeout(6500)
+        step("Step 14 · Staff panel: what was understood, which facts were used, the traveller's mood", ".ask-side")
+        page.wait_for_timeout(7000)
+        demo("__demo.caption(''); __demo.spot(null)")
+        page.wait_for_timeout(1500)
 
         video = page.video.path()
         ctx.close()
@@ -160,27 +171,11 @@ def main():
     shutil.move(video, raw)
     shutil.rmtree(tmp, ignore_errors=True)
 
-    # build segments: normal speed between waits, sped up inside waits
-    segs, cur = [], max(0.0, intro - 0.2)  # open on the title card
-    for s, e in marks:
-        s, e = s + 0.3, e - 0.3  # keep the moment the wait starts/ends at normal speed
-        if s > cur:
-            segs.append((cur, s, 1))
-        segs.append((s, e, a.wait_speed))
-        cur = e
-    segs.append((cur, None, 1))
-    parts, labels = [], []
-    for i, (s, e, k) in enumerate(segs):
-        end = f":end={e:.2f}" if e is not None else ""
-        parts.append(f"[0:v]trim=start={s:.2f}{end},setpts=(PTS-STARTPTS)/{k}[v{i}]")
-        labels.append(f"[v{i}]")
-    graph = ";".join(parts) + ";" + "".join(labels) + f"concat=n={len(segs)}:v=1:a=0,fps=30,format=yuv420p[out]"
-
-    import imageio_ffmpeg
-    ff = imageio_ffmpeg.get_ffmpeg_exe()
-    mp4 = OUT / "saathi-demo.mp4"
-    subprocess.run([ff, "-y", "-loglevel", "error", "-i", str(raw), "-filter_complex", graph, "-map", "[out]",
-                    "-c:v", "libx264", "-crf", "22", "-movflags", "+faststart", "-an", str(mp4)], check=True)
+    # cut the final video; the waits are found from the badge in the video itself (see edit_demo.py)
+    import sys
+    mp4 = OUT / "saathi-walkthrough.mp4"
+    subprocess.run([sys.executable, str(Path(__file__).with_name("edit_demo.py")), str(raw), str(mp4),
+                    "--speed", str(a.wait_speed)], check=True)
     print("demo:", mp4, f"| raw {clock():.0f}s | waits {[round(e - s) for s, e in marks]}")
 
 
