@@ -11,8 +11,9 @@ import time
 from pathlib import Path
 from typing import AsyncIterator
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
@@ -51,6 +52,7 @@ class AskIn(_LangCheck):
     text: str = Field(min_length=1, max_length=600)
     lang: str
     staff_lang: str = "en"
+    spoken: bool = False         # text came from speech recognition (kiosk): may be phonetic
 
 
 def _line(obj: dict) -> bytes:
@@ -106,7 +108,8 @@ async def ask(body: AskIn):
         try:
             # 1. understand
             yield _line({"t": "step", "step": "understand", "agent": "Translator"})
-            english = body.text if body.lang == "en" else await translator.translate(m, body.text, body.lang, "en")
+            english = body.text if body.lang == "en" else await translator.translate(
+                m, body.text, body.lang, "en", spoken=body.spoken)
             yield _line({"t": "english", "text": english})
 
             # 2. look up
@@ -124,7 +127,8 @@ async def ask(body: AskIn):
                 # 3. answer in the traveller's language
                 yield _line({"t": "step", "step": "answer", "agent": "Answer agent"})
                 parts = []
-                async for chunk in m.stream(station.answer_messages(english, body.text, body.lang, facts), max_tokens=220):
+                question = f"{body.text}\n(Meaning in English: {english})" if body.spoken else body.text
+                async for chunk in m.stream(station.answer_messages(english, question, body.lang, facts), max_tokens=220):
                     parts.append(chunk)
                     yield _line({"t": "delta", "text": chunk})
                 answer = "".join(parts).strip()
@@ -155,9 +159,55 @@ async def ask(body: AskIn):
     return _ndjson(run())
 
 
+MAX_AUDIO = 3 * 1024 * 1024  # about a minute of browser audio
+
+
+@app.post("/api/listen")
+async def listen(request: Request, hint: str | None = None):
+    """Kiosk speech in: raw audio body (webm/ogg/wav). Offline Whisper detects the language and transcribes."""
+    from . import speech
+    if hint is not None and hint not in languages.LANGUAGES:
+        raise HTTPException(422, "unsupported language hint")
+    audio = await request.body()
+    if not audio:
+        raise HTTPException(422, "no audio")
+    if len(audio) > MAX_AUDIO:
+        raise HTTPException(413, "audio too long")
+    try:
+        result = await run_in_threadpool(speech.transcribe, audio, hint)
+    except Exception as e:
+        raise HTTPException(500, f"speech recognition failed: {type(e).__name__}") from None
+    if result.get("lang"):
+        result["native"] = languages.get(result["lang"]).native
+    return result
+
+
+class SpeakIn(_LangCheck):
+    text: str = Field(min_length=1, max_length=600)
+    lang: str
+
+
+@app.post("/api/speak")
+async def speak(body: SpeakIn):
+    """Kiosk speech out: the reply text, voiced by a female neural voice in the traveller's language."""
+    from . import voice
+    try:
+        audio = await voice.synthesize(body.text, body.lang)
+    except Exception as e:
+        raise HTTPException(503, f"voice unavailable: {type(e).__name__}") from None
+    if not audio:
+        raise HTTPException(404, "no voice for this language")
+    return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/")
 def index():
     return FileResponse(STATIC / "index.html")
+
+
+@app.get("/kiosk")
+def kiosk():
+    return FileResponse(STATIC / "kiosk.html")
 
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")

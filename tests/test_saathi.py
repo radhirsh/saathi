@@ -140,3 +140,68 @@ def test_languages_and_health(client):
     codes = {l["code"] for l in client.get("/api/languages").json()}
     assert {"ta", "te", "hi", "en"} <= codes
     assert client.get("/api/health").json()["llm_reachable"] is True
+
+
+# ---------------------------------------------------------------- kiosk: speech in
+def test_pick_language_keeps_to_supported_languages():
+    from app import speech
+    assert speech.pick_language([("ja", 0.6), ("te", 0.3), ("hi", 0.1)]) == ("te", 0.3)
+    assert speech.pick_language([("ja", 0.9)]) == ("en", 0.0)
+
+
+def test_spoken_flag_tells_translator_about_phonetic_text():
+    from app.agents import translator
+    spoken = translator.messages("वेटिंग रूम अकड़ा हूंदी", "te", "en", spoken=True)[0]["content"]
+    typed = translator.messages("hello", "te", "en")[0]["content"]
+    assert "speech recognition" in spoken and "another script" in spoken
+    assert "speech recognition" not in typed
+
+
+def test_listen_endpoint(client, monkeypatch):
+    from app import speech
+    seen = {}
+
+    def fake(audio, hint):
+        seen["audio"], seen["hint"] = audio, hint
+        return {"text": "వెయిటింగ్ రూమ్ ఎక్కడ ఉంది?", "lang": "te", "confidence": 0.9, "top": [], "ms": 5}
+
+    monkeypatch.setattr(speech, "transcribe", fake)
+    r = client.post("/api/listen", content=b"fake-webm-bytes", headers={"Content-Type": "audio/webm"})
+    assert r.status_code == 200 and r.json()["lang"] == "te" and r.json()["native"] == "తెలుగు"
+    assert seen == {"audio": b"fake-webm-bytes", "hint": None}
+    assert client.post("/api/listen", content=b"").status_code == 422
+    assert client.post("/api/listen?hint=xx", content=b"abc").status_code == 422
+    assert client.post("/api/listen", content=b"0" * (main.MAX_AUDIO + 1)).status_code == 413
+
+
+def test_ask_spoken_passes_meaning_to_answer_agent(client):
+    llm = main.app.state.llm
+    seen = []
+    orig = llm._reply
+    llm._reply = lambda msgs: (seen.append(msgs), orig(msgs))[1]
+    r = client.post("/api/ask", json={"text": "హైదరాబాద్ ట్రైన్ ఏ ప్లాట్‌ఫామ్?", "lang": "te", "spoken": True})
+    ev = events(r)
+    assert any(e["t"] == "final" and e["grounded"] for e in ev)
+    answer_call = next(m for m in seen if m[0]["content"].startswith("You are Saathi"))
+    assert "Meaning in English" in answer_call[1]["content"]
+    understand_call = next(m for m in seen if "into English" in m[0]["content"])
+    assert "speech recognition" in understand_call[0]["content"]
+
+
+def test_kiosk_page(client):
+    r = client.get("/kiosk")
+    assert r.status_code == 200 and "Press and speak" in r.text
+
+
+def test_speak_endpoint(client, monkeypatch):
+    from app import voice
+
+    async def fake(text, lang):
+        return None if lang == "pa" else b"ID3-mp3-bytes"
+
+    monkeypatch.setattr(voice, "synthesize", fake)
+    r = client.post("/api/speak", json={"text": "ఒక్క నిమిషం", "lang": "te"})
+    assert r.status_code == 200 and r.headers["content-type"] == "audio/mpeg" and r.content == b"ID3-mp3-bytes"
+    assert client.post("/api/speak", json={"text": "ਇੱਕ ਪਲ", "lang": "pa"}).status_code == 404
+    assert client.post("/api/speak", json={"text": "x" * 601, "lang": "te"}).status_code == 422
+    assert set(voice.VOICES) <= set(main.languages.LANGUAGES)

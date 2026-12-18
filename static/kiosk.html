@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saathi Kiosk · Speak in your language</title>
+<link rel="stylesheet" href="/static/kiosk.css">
+</head>
+<body data-state="idle">
+<main class="kiosk">
+  <!-- the welcoming lady: drop your image at static/kiosk/lady.png -->
+  <section class="lady-wrap" aria-hidden="true">
+    <div class="halo"></div>
+    <img id="lady" src="/static/kiosk/lady.png" alt="">
+    <div class="lady-fallback" id="ladyFallback">
+      <div class="lf-face"><span>स</span><span>ச</span><span>స</span></div>
+      <div class="lf-wave">👋</div>
+    </div>
+    <div class="waves"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </section>
+
+  <section class="panel">
+    <header class="brand">
+      <div class="logo"><span>स</span><span>ச</span><span>స</span></div>
+      <div><div class="name">Saathi</div><div class="tag">Station help · speak in your language</div></div>
+    </header>
+
+    <!-- idle -->
+    <div class="screen idle-screen">
+      <h1 class="greet" id="greet">வணக்கம்! என்ன உதவி வேண்டும்?</h1>
+      <p class="greet-sub" id="greetSub">Welcome! How can I help?</p>
+    </div>
+
+    <!-- listening / hearing / thinking -->
+    <div class="screen work-screen">
+      <div class="heard-lang" id="heardLang"></div>
+      <h2 class="work-title" id="workTitle">Listening…</h2>
+      <div class="meter"><i id="meterBar"></i></div>
+      <ol class="steps" id="steps">
+        <li data-step="hear"><span>👂</span>Hearing</li>
+        <li data-step="understand"><span>🧠</span>Understanding</li>
+        <li data-step="lookup"><span>🔎</span>Station data</li>
+        <li data-step="answer"><span>💬</span>Answer</li>
+        <li data-step="verify"><span>✅</span>Checking</li>
+      </ol>
+    </div>
+
+    <!-- answer -->
+    <div class="screen answer-screen">
+      <div class="big-row">
+        <div class="big-icon" id="bigIcon">🚆</div>
+        <div class="big-sign" id="bigSign"><small>PLATFORM</small><b>4</b></div>
+      </div>
+      <p class="answer-text" id="answerText"></p>
+      <div class="answer-meta">
+        <span class="ok" id="okBadge">✓ Checked against station data</span>
+        <button class="replay" id="replay" title="Say it again">🔊</button>
+      </div>
+    </div>
+
+    <div class="talk">
+      <button class="mic" id="mic" aria-label="Press and speak">
+        <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12h-2Z"/></svg>
+      </button>
+      <div class="talk-label" id="talkLabel">Press and speak<br><span>அழுத்திப் பேசுங்கள் · నొక్కి మాట్లాడండి · दबाकर बोलिए</span></div>
+    </div>
+
+    <footer class="foot">
+      <div class="langs" id="langs"></div>
+      <div class="heard" id="heard"></div>
+      <div class="note">Demo station data · your voice is heard on this machine · replies are voiced by Microsoft neural voices</div>
+    </footer>
+  </section>
+</main>
+<script src="/static/kiosk.js"></script>
+</body>
+</html>

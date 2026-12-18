@@ -27,22 +27,30 @@ Rules:
 - Keep names of trains, stations and people; write them in {tgt} script if that is natural.
 - Reply with ONLY the {tgt} sentence(s). No quotes, notes, or transliteration."""
 
+SPOKEN_NOTE = """
+The text comes from automatic speech recognition of someone speaking {src}. Words may be misheard or
+written phonetically in another script (for example Telugu written in Devanagari or Latin letters).
+Read it as spoken {src} and translate what they meant."""
 
-def messages(text: str, src: str, tgt: str) -> list[dict]:
+
+def messages(text: str, src: str, tgt: str, spoken: bool = False) -> list[dict]:
     s, t = get(src), get(tgt)
+    system = SYSTEM.format(src=s.name, tgt=t.name, keep=", ".join(KEEP_AS_IS))
+    if spoken:
+        system += SPOKEN_NOTE.format(src=s.name)
     return [
-        {"role": "system", "content": SYSTEM.format(src=s.name, tgt=t.name, keep=", ".join(KEEP_AS_IS))},
+        {"role": "system", "content": system},
         {"role": "user", "content": text},
     ]
 
 
-async def translate_stream(llm: LLM, text: str, src: str, tgt: str) -> AsyncIterator[str]:
+async def translate_stream(llm: LLM, text: str, src: str, tgt: str, spoken: bool = False) -> AsyncIterator[str]:
     if src == tgt:
         yield text
         return
-    async for chunk in llm.stream(messages(text, src, tgt), max_tokens=250):
+    async for chunk in llm.stream(messages(text, src, tgt, spoken), max_tokens=250):
         yield chunk
 
 
-async def translate(llm: LLM, text: str, src: str, tgt: str) -> str:
-    return "".join([c async for c in translate_stream(llm, text, src, tgt)]).strip()
+async def translate(llm: LLM, text: str, src: str, tgt: str, spoken: bool = False) -> str:
+    return "".join([c async for c in translate_stream(llm, text, src, tgt, spoken)]).strip()
