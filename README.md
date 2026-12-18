@@ -3,6 +3,8 @@
 **Saathi** (साथी, "companion") is a multilingual help desk for Indian railway stations.
 A traveller speaks Tamil, the staff member hears Telugu, and both get a calm, correct answer.
 
+▶️ **[Watch the 70-second demo on YouTube](https://youtu.be/1KBgQ_dbWnI)**: a real run on a local model (only the model's thinking time is sped up).
+
 ![Counter Bridge](docs/01_counter_bridge.png)
 
 ## Why I built this
