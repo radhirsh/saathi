@@ -23,7 +23,7 @@ How it works:
 
 Built with Python, FastAPI, Gemma 4, Ollama and the browser's speech APIs, with 14 automated tests. The station data in the demo is made up; next step is live train status.
 
-▶️ Demo (real run): https://youtu.be/1KBgQ_dbWnI
+▶️ Demo (real run): https://youtu.be/Z5RlDZH0iJY
 💻 Code: https://github.com/radhirsh/saathi
 
 Have you ever been stuck at a counter because of language? I'd love to hear your story 👇

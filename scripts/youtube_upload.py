@@ -11,20 +11,27 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
-VIDEO = ROOT / "docs" / "demo" / "saathi-demo.mp4"
-TITLE = "Saathi: AI help desk for railway stations in 12 Indian languages (real run, local model)"
-DESCRIPTION = """I asked for help at a railway station in Tamil. The staff member spoke Telugu. We tried Hindi, and that didn't work either. So I built Saathi.
+VIDEO = ROOT / "docs" / "demo" / "saathi-kiosk.mp4"
+THUMB = ROOT / "docs" / "demo" / "thumbnail.png"
+TITLE = "Saathi: a voice help kiosk for Indian railway stations - just speak, in your language (real run)"
+DESCRIPTION = """Saathi is a talking help kiosk for the station entrance. The traveller presses one button and speaks. No reading, no typing, no picking a language: Saathi works out the language from the voice, checks the station data, and answers aloud in the same language, with a big sign for the platform.
 
-In this real run (only the model's thinking time is sped up, and that is shown on screen):
-- Counter Bridge: a Tamil question reaches the staff member in Telugu, with a tone tip because the traveller is anxious; the Telugu reply comes back in Tamil
-- Face-to-face mode: one screen on the counter, half of it turned towards the traveller
-- Ask Saathi: a Hindi question about a lost bag, answered from station data; every number is checked against the facts before it is shown
+Four situations in this real run:
+1. Tamil: which platform for the Hyderabad train? → platform 4
+2. Hindi: I lost my bag, where are the police? → railway police, platform 1, helpline 139
+3. Telugu: where is the waiting room? → platform 1
+4. Malayalam: which platform for the Thiruvananthapuram train? → platform 3
 
-12 Indian languages. Runs locally on an open-weight model (Gemma 4 via Ollama) on a laptop CPU: free, and travellers' words never leave the station.
-Station data in the demo is made up, not live railway information.
+How it works:
+- Listening runs offline on the laptop (Whisper), and detects the language by itself
+- Agents look up the station facts, write the answer, and a verifier checks every number against the facts before it is spoken
+- The answer is spoken with a natural female voice (Microsoft neural voices; only the reply text is sent to be voiced)
+- The language model (Gemma 4 via Ollama) runs locally on a laptop CPU
+
+Honest notes: the traveller questions are recorded sample voices played into the kiosk; everything after that is a real run. The model's thinking time is sped up 8x and the video says so on screen. Station data is made up, not live railway information.
 
 Code: https://github.com/radhirsh/saathi
-#ai #agents #india #multilingual"""
+#ai #agents #india #voice #multilingual #accessibility"""
 
 
 def main():
@@ -70,6 +77,12 @@ def main():
             desc.click(); page.keyboard.type(DESCRIPTION)
             page.locator('tp-yt-paper-radio-button[name="VIDEO_MADE_FOR_KIDS_NOT_MFK"]').click()
             print("details filled", flush=True)
+            try:  # custom thumbnails need a verified channel; skip quietly if not allowed
+                page.locator("#file-loader").first.set_input_files(str(THUMB), timeout=15_000)
+                page.wait_for_timeout(4000)
+                print("thumbnail set", flush=True)
+            except Exception as e:
+                print("thumbnail skipped:", type(e).__name__, flush=True)
 
             for _ in range(3):
                 page.locator("#next-button").click()
