@@ -60,6 +60,7 @@
   // 1st choice: the server voices the reply (same female voice everywhere); 2nd: the browser's own voice
   const player = new Audio();
   let sayId = 0;
+  const sound = blob => window.__onSound && window.__onSound(blob);  // hook for the demo recorder
   async function say(text, code, { after } = {}) {
     const id = ++sayId;
     player.pause(); speechSynthesis && speechSynthesis.cancel();
@@ -67,9 +68,10 @@
     try {
       const r = await fetch('/api/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, lang: code }) });
       if (!r.ok) throw new Error(r.status);
-      const url = URL.createObjectURL(await r.blob());
+      const blob = await r.blob(), url = URL.createObjectURL(blob);
       if (id !== sayId) return true;                     // something newer is already being said
       player.src = url;
+      player.addEventListener('playing', () => sound(blob), { once: true });
       player.onplay = () => { if (body.dataset.state === 'answer') setState('speaking'); };
       player.onended = player.onerror = () => { URL.revokeObjectURL(url); if (body.dataset.state === 'speaking') setState('answer'); after && after(); };
       await player.play();
@@ -200,7 +202,8 @@
   }
 
   function showAnswer(ev, facts, lang) {
-    const f = facts[0];
+    // safety first: if police or medical help matched, that is the sign to show
+    const f = facts.find(x => ['Railway police (RPF)', 'Medical help'].includes(x.name)) || facts[0];
     let icon = '🙋', pf = null;
     if (ev.handover || !f) icon = '🙋';
     else if (f.type === 'train') { icon = '🚆'; pf = f.platform; }
@@ -238,5 +241,28 @@
   });
 
   // for demos and tests: feed a recorded clip instead of the microphone
-  window.saathiKiosk = { handleAudio: blob => { resetSteps(); step('hear'); setState('hearing'); handleAudio(blob, true); }, say, pickVoice };
+  window.saathiKiosk = {
+    handleAudio: blob => { resetSteps(); step('hear'); setState('hearing'); handleAudio(blob, true); },
+    // plays a recorded traveller clip as if spoken into the mic: listening glow + live level meter
+    async demoSpeak(blob) {
+      clearTimeout(idleTimer); player.pause();
+      resetSteps(); step('hear'); $('#heardLang').classList.remove('on');
+      $('#workTitle').textContent = 'Listening… speak now';
+      setState('listening');
+      const ctx = new AudioContext(), src = ctx.createBufferSource(), an = ctx.createAnalyser();
+      src.buffer = await ctx.decodeAudioData(await blob.arrayBuffer());
+      src.connect(an); an.connect(ctx.destination);
+      const buf = new Float32Array(an.fftSize);
+      const meter = () => {
+        if (body.dataset.state !== 'listening') return;
+        an.getFloatTimeDomainData(buf);
+        const rms = Math.sqrt(buf.reduce((s, x) => s + x * x, 0) / buf.length);
+        $('#meterBar').style.width = Math.min(100, rms * 900) + '%';
+        requestAnimationFrame(meter);
+      };
+      src.onended = () => { ctx.close(); setTimeout(() => handleAudio(blob, true), 700); };
+      src.start(); sound(blob); requestAnimationFrame(meter);
+    },
+    say, pickVoice,
+  };
 })();
